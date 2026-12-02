@@ -11,7 +11,7 @@
     <div class="title-info">
       <h1 class="page-main-heading">Reportes operativos</h1>
       <p class="page-sub-heading">
-        Resumen diario de citas, atenciones médicas e índice de ausentismo exportable en Excel y PDF.
+        Detalle operativo diario de todas las citas (atendidas, ausentes, canceladas y reservadas) exportable en Excel y PDF.
       </p>
     </div>
 
@@ -127,9 +127,9 @@
     </section>
   }
 
-  <!-- Tarjetas KPI -->
+  <!-- Tarjetas KPI (clicable para filtrar) -->
   <section class="kpi-grid" aria-label="Métricas operativas del día">
-    <div class="kpi-card">
+    <button type="button" class="kpi-card" [class.kpi-active]="estadoFiltro() === 'TODOS'" (click)="setEstadoFiltro('TODOS')">
       <div class="kpi-info">
         <span class="kpi-label">TOTAL CITAS</span>
         <span class="kpi-value text-primary">{{ reporte()?.totalCitas ?? 0 }}</span>
@@ -138,9 +138,9 @@
       <div class="kpi-icon bg-primary-soft">
         <lucide-icon [img]="iconTotal"></lucide-icon>
       </div>
-    </div>
+    </button>
 
-    <div class="kpi-card">
+    <button type="button" class="kpi-card" [class.kpi-active]="estadoFiltro() === 'ATENDIDA'" (click)="setEstadoFiltro('ATENDIDA')">
       <div class="kpi-info">
         <span class="kpi-label">ATENDIDAS</span>
         <span class="kpi-value text-success">{{ reporte()?.atendidas ?? 0 }}</span>
@@ -149,9 +149,9 @@
       <div class="kpi-icon bg-success-soft">
         <lucide-icon [img]="iconAtendidas"></lucide-icon>
       </div>
-    </div>
+    </button>
 
-    <div class="kpi-card">
+    <button type="button" class="kpi-card" [class.kpi-active]="estadoFiltro() === 'AUSENTE'" (click)="setEstadoFiltro('AUSENTE')">
       <div class="kpi-info">
         <span class="kpi-label">AUSENTES</span>
         <span class="kpi-value text-warning">{{ reporte()?.ausentes ?? 0 }}</span>
@@ -160,9 +160,9 @@
       <div class="kpi-icon bg-warning-soft">
         <lucide-icon [img]="iconAusentes"></lucide-icon>
       </div>
-    </div>
+    </button>
 
-    <div class="kpi-card">
+    <button type="button" class="kpi-card" [class.kpi-active]="estadoFiltro() === 'CANCELADA'" (click)="setEstadoFiltro('CANCELADA')">
       <div class="kpi-info">
         <span class="kpi-label">CANCELADAS</span>
         <span class="kpi-value text-muted">{{ reporte()?.canceladas ?? 0 }}</span>
@@ -171,9 +171,9 @@
       <div class="kpi-icon bg-muted-soft">
         <lucide-icon [img]="iconCanceladas"></lucide-icon>
       </div>
-    </div>
+    </button>
 
-    <div class="kpi-card">
+    <div class="kpi-card kpi-static">
       <div class="kpi-info">
         <span class="kpi-label">AUSENTISMO</span>
         <span class="kpi-value text-danger">
@@ -187,15 +187,15 @@
     </div>
   </section>
 
-  <!-- Tabla de detalle de atenciones -->
-  <section class="table-container" aria-label="Detalle de atenciones del día">
+  <!-- Tabla de detalle operativo completo del día -->
+  <section class="table-container" aria-label="Detalle operativo de citas del día">
     <div class="table-header">
       <div class="table-title-group">
-        <lucide-icon [img]="iconStethoscope" class="title-icon"></lucide-icon>
+        <lucide-icon [img]="iconDetalle" class="title-icon"></lucide-icon>
         <div>
-          <h2 class="table-title">Atenciones del {{ fechaFormateada() }}</h2>
+          <h2 class="table-title">Detalle operativo del {{ fechaFormateada() }}</h2>
           <p class="table-subtitle">
-            {{ atencionesFiltradas().length }} de {{ reporte()?.atenciones?.length ?? 0 }} registros mostrados
+            {{ citasFiltradas().length }} de {{ totalRegistrosDia() }} citas operativas mostradas
           </p>
         </div>
       </div>
@@ -205,16 +205,16 @@
         <input
           type="search"
           class="search-input"
-          placeholder="Filtrar por paciente, DNI, médico o CIE-10..."
+          placeholder="Filtrar por paciente, DNI, médico, motivo o CIE-10..."
           [value]="busqueda()"
           (input)="onBusquedaInput($event)"
-          aria-label="Filtrar atenciones del reporte"
+          aria-label="Filtrar detalle del reporte"
         />
         @if (busqueda()) {
           <button
             type="button"
             class="btn-clear-search"
-            (click)="limpiarBusqueda()"
+            (click)="busqueda.set('')"
             aria-label="Limpiar búsqueda"
           >
             <lucide-icon [img]="iconX"></lucide-icon>
@@ -223,14 +223,33 @@
       </div>
     </div>
 
+    <div class="status-chips">
+      <button type="button" class="chip-btn" [class.active]="estadoFiltro() === 'TODOS'" (click)="setEstadoFiltro('TODOS')">
+        Todos ({{ totalRegistrosDia() }})
+      </button>
+      <button type="button" class="chip-btn" [class.active]="estadoFiltro() === 'ATENDIDA'" (click)="setEstadoFiltro('ATENDIDA')">
+        Atendidas ({{ reporte()?.atendidas ?? 0 }})
+      </button>
+      <button type="button" class="chip-btn" [class.active]="estadoFiltro() === 'AUSENTE'" (click)="setEstadoFiltro('AUSENTE')">
+        No asistieron ({{ reporte()?.ausentes ?? 0 }})
+      </button>
+      <button type="button" class="chip-btn" [class.active]="estadoFiltro() === 'CANCELADA'" (click)="setEstadoFiltro('CANCELADA')">
+        Canceladas ({{ reporte()?.canceladas ?? 0 }})
+      </button>
+      <button type="button" class="chip-btn" [class.active]="estadoFiltro() === 'RESERVADA'" (click)="setEstadoFiltro('RESERVADA')">
+        Reservadas ({{ citasReservadas() }})
+      </button>
+    </div>
+
     <div class="table-responsive">
       <table class="data-table">
         <thead>
           <tr>
+            <th scope="col">Hora</th>
             <th scope="col">Paciente</th>
-            <th scope="col">DNI</th>
             <th scope="col">Médico</th>
-            <th scope="col">Diagnóstico</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Diagnóstico / Motivo</th>
             <th scope="col">CIE-10</th>
             <th scope="col">Recetas</th>
           </tr>
@@ -238,7 +257,7 @@
         <tbody>
           @if (cargando()) {
             <tr>
-              <td colspan="6">
+              <td colspan="7">
                 <div class="estado-vacio">
                   <span class="spinner spinner-lg" aria-hidden="true"></span>
                   <span>Cargando reporte operativo del {{ fechaFormateada() }}...</span>
@@ -246,30 +265,55 @@
               </td>
             </tr>
           } @else {
-            @for (atencion of atencionesFiltradas(); track $index) {
+            @for (fila of citasFiltradas(); track fila.citaId) {
               <tr>
-                <td class="cell-strong">{{ atencion.paciente }}</td>
-                <td class="cell-mono">{{ atencion.dni }}</td>
-                <td>{{ atencion.medico }}</td>
-                <td>{{ atencion.diagnostico }}</td>
+                <td class="cell-mono cell-nowrap">{{ fila.hora }}</td>
                 <td>
-                  <span class="cie-badge">{{ atencion.codigoCie10 }}</span>
+                  <div class="cell-stack">
+                    <span class="cell-strong">{{ fila.paciente }}</span>
+                    <span class="cell-sub">DNI: {{ fila.dni }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cell-stack">
+                    <span>{{ fila.medico }}</span>
+                    <span class="cell-sub">{{ fila.especialidad }}</span>
+                  </div>
+                </td>
+                <td class="cell-nowrap">
+                  <span class="estado-badge" [attr.data-estado]="fila.estado">
+                    {{ etiquetaEstado(fila.estado) }}
+                  </span>
+                </td>
+                <td class="cell-detalle">
+                  @if (fila.diagnostico) {
+                    <span>{{ fila.diagnostico }}</span>
+                  } @else {
+                    <span class="cell-muted">{{ fila.motivo || 'Sin observaciones registradas' }}</span>
+                  }
+                </td>
+                <td class="cell-nowrap">
+                  @if (fila.codigoCie10) {
+                    <span class="cie-badge">{{ fila.codigoCie10 }}</span>
+                  } @else {
+                    <span class="cell-muted">—</span>
+                  }
                 </td>
                 <td class="cell-receta">
-                  {{ atencion.recetaResumen || 'Sin receta registrada' }}
+                  {{ fila.recetaResumen || '—' }}
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td colspan="6">
+                <td colspan="7">
                   <div class="estado-vacio">
-                    @if (busqueda()) {
-                      <span>No hay atenciones que coincidan con "{{ busqueda() }}".</span>
-                      <button type="button" class="btn btn-outline btn-sm" (click)="limpiarBusqueda()">
-                        Limpiar búsqueda
+                    @if (busqueda() || estadoFiltro() !== 'TODOS') {
+                      <span>No hay registros que coincidan con los filtros actuales.</span>
+                      <button type="button" class="btn btn-outline btn-sm" (click)="limpiarFiltrosLocales()">
+                        Mostrar todas las citas del día
                       </button>
                     } @else {
-                      <span>No se registraron atenciones médicas para el {{ fechaFormateada() }}.</span>
+                      <span>No se registraron citas operativas para el {{ fechaFormateada() }}.</span>
                     }
                   </div>
                 </td>

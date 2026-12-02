@@ -17,11 +17,12 @@ import {
   XCircle,
   TrendingDown,
   AlertCircle,
-  Stethoscope,
+  ClipboardList,
 } from 'lucide-angular';
 import { ReporteService } from '../../core/services/reporte.service';
 import { ToastService } from '../../core/services/toast.service';
-import { FilaAtencionReporte } from '../../core/models/reporte.model';
+import { ETIQUETAS_ESTADO_CITA, EstadoCita } from '../../core/models/cita.model';
+import { FilaCitaReporte } from '../../core/models/reporte.model';
 import { aFechaIso, formatearFecha, hoyIso } from '../../core/utils/fechas';
 import { obtenerMensajeError } from '../../core/utils/http-error';
 
@@ -53,10 +54,11 @@ export class ReportesComponent implements OnInit {
   readonly iconCanceladas = XCircle;
   readonly iconAusentismo = TrendingDown;
   readonly iconAlert = AlertCircle;
-  readonly iconStethoscope = Stethoscope;
+  readonly iconDetalle = ClipboardList;
 
   // Estado reactivo del reporte
   readonly fechaSeleccionada = signal<string>(hoyIso());
+  readonly estadoFiltro = signal<EstadoCita | 'TODOS'>('TODOS');
   readonly busqueda = signal<string>('');
   readonly errorCarga = signal<string | null>(null);
 
@@ -78,20 +80,28 @@ export class ReportesComponent implements OnInit {
     return Math.max(0, r.totalCitas - r.atendidas - r.ausentes - r.canceladas);
   });
 
-  readonly atencionesFiltradas = computed<FilaAtencionReporte[]>(() => {
-    const filas = this.reporte()?.atenciones ?? [];
-    const termino = this.busqueda().trim().toLowerCase();
-    if (!termino) return filas;
+  readonly totalRegistrosDia = computed(() => this.reporte()?.citas?.length ?? 0);
 
-    return filas.filter(
-      (f) =>
+  readonly citasFiltradas = computed<FilaCitaReporte[]>(() => {
+    const filas = this.reporte()?.citas ?? [];
+    const estado = this.estadoFiltro();
+    const termino = this.busqueda().trim().toLowerCase();
+
+    return filas.filter((f) => {
+      if (estado !== 'TODOS' && f.estado !== estado) return false;
+      if (!termino) return true;
+
+      return (
         f.paciente.toLowerCase().includes(termino) ||
         f.dni.toLowerCase().includes(termino) ||
         f.medico.toLowerCase().includes(termino) ||
+        f.especialidad.toLowerCase().includes(termino) ||
+        f.motivo.toLowerCase().includes(termino) ||
         f.diagnostico.toLowerCase().includes(termino) ||
         f.codigoCie10.toLowerCase().includes(termino) ||
         f.recetaResumen.toLowerCase().includes(termino)
-    );
+      );
+    });
   });
 
   ngOnInit(): void {
@@ -117,7 +127,7 @@ export class ReportesComponent implements OnInit {
     const valor = (event.target as HTMLInputElement).value;
     if (!PATRON_FECHA_ISO.test(valor)) return;
     this.fechaSeleccionada.set(valor);
-    this.busqueda.set('');
+    this.limpiarFiltrosLocales();
     this.consultarReporte();
   }
 
@@ -128,22 +138,31 @@ export class ReportesComponent implements OnInit {
     const [anio, mes, dia] = fecha.split('-').map(Number);
     const nueva = new Date(anio, mes - 1, dia + delta);
     this.fechaSeleccionada.set(aFechaIso(nueva));
-    this.busqueda.set('');
+    this.limpiarFiltrosLocales();
     this.consultarReporte();
   }
 
   irAHoy(): void {
     this.fechaSeleccionada.set(hoyIso());
-    this.busqueda.set('');
+    this.limpiarFiltrosLocales();
     this.consultarReporte();
+  }
+
+  setEstadoFiltro(estado: EstadoCita | 'TODOS'): void {
+    this.estadoFiltro.set(estado);
   }
 
   onBusquedaInput(event: Event): void {
     this.busqueda.set((event.target as HTMLInputElement).value);
   }
 
-  limpiarBusqueda(): void {
+  limpiarFiltrosLocales(): void {
+    this.estadoFiltro.set('TODOS');
     this.busqueda.set('');
+  }
+
+  etiquetaEstado(estado: EstadoCita): string {
+    return ETIQUETAS_ESTADO_CITA[estado] ?? estado;
   }
 
   descargarExcel(): void {
@@ -154,7 +173,6 @@ export class ReportesComponent implements OnInit {
       next: (nombre) => {
         this.toast.exito(`Reporte Excel descargado (${nombre}).`);
       },
-      // El interceptor global muestra el toast de error del backend
       error: () => {},
     });
   }
@@ -167,7 +185,6 @@ export class ReportesComponent implements OnInit {
       next: (nombre) => {
         this.toast.exito(`Reporte PDF descargado (${nombre}).`);
       },
-      // El interceptor global muestra el toast de error del backend
       error: () => {},
     });
   }
