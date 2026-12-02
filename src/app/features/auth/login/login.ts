@@ -1,15 +1,12 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  AbstractControl,
   FormBuilder,
   FormGroup,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { Router } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
 import {
   LucideAngularModule,
   Mail,
@@ -20,34 +17,10 @@ import {
   Stethoscope,
   CalendarCheck,
   ClipboardList,
-  CheckCircle2,
-  Circle,
 } from 'lucide-angular';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { LoginRequest } from '../../../core/models/usuario.model';
-
-function passwordComplexityValidator(control: AbstractControl): ValidationErrors | null {
-  const pwd = control.value ?? '';
-  if (!pwd) {
-    return null;
-  }
-  const minLength = pwd.length >= 8;
-  const hasUppercase = /[A-Z]/.test(pwd);
-  const hasLowercase = /[a-z]/.test(pwd);
-  const hasNumber = /[0-9]/.test(pwd);
-  const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pwd);
-
-  const errors: ValidationErrors = {};
-  if (!minLength) {
-    errors['minlength'] = { requiredLength: 8, actualLength: pwd.length };
-  }
-  if (!hasUppercase || !hasLowercase || !hasNumber || !hasSpecial) {
-    errors['complexity'] = true;
-  }
-
-  return Object.keys(errors).length > 0 ? errors : null;
-}
 
 @Component({
   selector: 'app-login',
@@ -74,34 +47,15 @@ export class Login {
   readonly iconStethoscope = Stethoscope;
   readonly iconCalendarCheck = CalendarCheck;
   readonly iconClipboardList = ClipboardList;
-  readonly iconCheckCircle = CheckCircle2;
-  readonly iconCircle = Circle;
 
   cargando = signal(false);
   errorMensaje = signal<string | null>(null);
   mostrarPassword = signal(false);
-  mostrarRequisitos = signal(false);
 
   formLogin: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, passwordComplexityValidator]],
+    password: ['', [Validators.required]],
     recordarme: [false],
-  });
-
-  private passwordValue = toSignal(
-    this.formLogin.get('password')!.valueChanges,
-    { initialValue: '' }
-  );
-
-  passwordChecks = computed(() => {
-    const pwd = this.passwordValue() || '';
-    return {
-      minLength: pwd.length >= 8,
-      hasUppercase: /[A-Z]/.test(pwd),
-      hasLowercase: /[a-z]/.test(pwd),
-      hasNumber: /[0-9]/.test(pwd),
-      hasSpecial: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pwd),
-    };
   });
 
   get email() {
@@ -118,22 +72,6 @@ export class Login {
 
   olvidePassword(): void {
     alert('La recuperación de contraseña estará disponible en un próximo sprint.');
-  }
-
-  onBlurPassword(): void {
-    setTimeout(() => {
-      const checks = this.passwordChecks();
-      const todosCumplen =
-        checks.minLength &&
-        checks.hasUppercase &&
-        checks.hasLowercase &&
-        checks.hasNumber &&
-        checks.hasSpecial;
-
-      if (todosCumplen) {
-        this.mostrarRequisitos.set(false);
-      }
-    }, 200);
   }
 
   onSubmit(): void {
