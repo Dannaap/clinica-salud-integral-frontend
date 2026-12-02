@@ -328,6 +328,15 @@
 
     <div class="modal-footer">
       <button class="btn btn-outline" type="button" (click)="cerrarModales()">Cerrar</button>
+      <a
+        *ngIf="cita.estado === 'ATENDIDA' && puedeAtender()"
+        class="btn btn-primary"
+        [routerLink]="['/atenciones']"
+        [queryParams]="{ pacienteId: cita.pacienteId }"
+        (click)="cerrarModales()">
+        <span class="material-symbols-outlined">prescriptions</span>
+        <span>Ver atención y recetas</span>
+      </a>
       <button
         *ngIf="cita.estado === 'RESERVADA' && puedeAtender()"
         class="btn btn-primary"

@@ -94,6 +94,7 @@ export class MedicalComponent implements OnInit {
       .filter((c) => !vistos.has(c.pacienteId) && vistos.add(c.pacienteId))
       .slice(0, 4)
       .map((c) => ({
+        pacienteId: c.pacienteId,
         iniciales: iniciales(c.pacienteNombre),
         nombre: c.pacienteNombre,
         ultima: formatearFecha(c.fecha),
@@ -116,10 +117,5 @@ export class MedicalComponent implements OnInit {
       AUSENTE: 'badge-no-asistio',
     };
     return map[estado] || '';
-  }
-
-  mostrarProximamente(modulo: string): void {
-    console.log(`${modulo} estará disponible en un próximo sprint`);
-    alert(`${modulo} estará disponible en un próximo sprint.`);
   }
 }
