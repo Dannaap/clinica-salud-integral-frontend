@@ -158,6 +158,22 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'notificaciones',
+        canActivate: [roleGuard],
+        data: {
+          roles: ['ADMIN', 'RECEPCION'],
+          header: {
+            titulo: 'Notificaciones',
+            subtitulo: 'Historial de confirmaciones, recordatorios y cambios de cita',
+            placeholder: 'Buscar paciente por DNI, nombre...',
+          },
+        },
+        loadComponent: () =>
+          import('./features/notificaciones/notificaciones').then(
+            (m) => m.NotificacionesComponent
+          ),
+      },
+      {
         path: 'reportes',
         canActivate: [roleGuard],
         data: {
