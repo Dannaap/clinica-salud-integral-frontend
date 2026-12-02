@@ -1,53 +1,283 @@
-<section class="page-title-row">
-  <div class="title-info">
-    <h1 class="page-main-heading">Reportes operativos</h1>
-    <p class="page-sub-heading">
-      Consulta y descarga reportes de citas, pacientes e ingresos.
-    </p>
-  </div>
+<div class="reportes-page">
+  <!-- Breadcrumbs -->
+  <nav class="breadcrumbs" aria-label="Migas de pan">
+    <a routerLink="/dashboard" class="breadcrumb-link">Inicio</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">Reportes</span>
+  </nav>
 
-  <button class="btn btn-primary" type="button" (click)="generarReporte()">
-    <span class="material-symbols-outlined">add_chart</span>
-    <span>Generar reporte</span>
-  </button>
-</section>
+  <!-- Encabezado y acciones de descarga -->
+  <section class="page-title-row">
+    <div class="title-info">
+      <h1 class="page-main-heading">Reportes operativos</h1>
+      <p class="page-sub-heading">
+        Resumen diario de citas, atenciones médicas e índice de ausentismo exportable en Excel y PDF.
+      </p>
+    </div>
 
-<section class="table-container">
-  <div class="table-header">
-    <h2 class="table-title">Reportes disponibles</h2>
-  </div>
+    <div class="export-actions">
+      <button
+        type="button"
+        class="btn btn-excel"
+        (click)="descargarExcel()"
+        [disabled]="descargandoExcel() || cargando()"
+      >
+        @if (descargandoExcel()) {
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Descargando Excel...</span>
+        } @else {
+          <lucide-icon [img]="iconExcel"></lucide-icon>
+          <span>Exportar Excel</span>
+        }
+      </button>
 
-  <div class="table-responsive">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Nombre</th>
-          <th>Fecha</th>
-          <th>Tipo</th>
-          <th>Estado</th>
-          <th class="text-right">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let r of reportes">
-          <td>{{ r.nombre }}</td>
-          <td>{{ r.fecha }}</td>
-          <td><span class="type-badge">{{ r.tipo }}</span></td>
-          <td>
-            <span
-              class="badge"
-              [class.badge-confirmada]="r.estado === 'Disponible'"
-              [class.badge-pendiente]="r.estado === 'En proceso'">
-              {{ r.estado }}
-            </span>
-          </td>
-          <td class="text-right">
-            <button class="btn-icon" title="Descargar" type="button">
-              <span class="material-symbols-outlined">download</span>
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="descargarPdf()"
+        [disabled]="descargandoPdf() || cargando()"
+      >
+        @if (descargandoPdf()) {
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Descargando PDF...</span>
+        } @else {
+          <lucide-icon [img]="iconPdf"></lucide-icon>
+          <span>Exportar PDF</span>
+        }
+      </button>
+    </div>
+  </section>
+
+  <!-- Barra de selección de fecha -->
+  <section class="filter-bar" aria-label="Filtro de fecha del reporte">
+    <div class="date-controls">
+      <label class="date-label" for="reporte-fecha">
+        <lucide-icon [img]="iconCalendar"></lucide-icon>
+        <span>Fecha del reporte</span>
+      </label>
+
+      <div class="date-nav-group">
+        <button
+          type="button"
+          class="btn-nav"
+          (click)="moverDia(-1)"
+          [disabled]="cargando()"
+          title="Día anterior"
+          aria-label="Día anterior"
+        >
+          <lucide-icon [img]="iconChevronLeft"></lucide-icon>
+        </button>
+
+        <input
+          id="reporte-fecha"
+          type="date"
+          class="date-input"
+          [value]="fechaSeleccionada()"
+          (change)="onFechaChange($event)"
+          [disabled]="cargando()"
+        />
+
+        <button
+          type="button"
+          class="btn-nav"
+          (click)="moverDia(1)"
+          [disabled]="cargando()"
+          title="Día siguiente"
+          aria-label="Día siguiente"
+        >
+          <lucide-icon [img]="iconChevronRight"></lucide-icon>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        (click)="irAHoy()"
+        [disabled]="cargando() || esHoy()"
+      >
+        Hoy
+      </button>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline btn-sm"
+      (click)="consultarReporte()"
+      [disabled]="cargando()"
+    >
+      <lucide-icon [img]="iconRefresh"></lucide-icon>
+      <span>Actualizar</span>
+    </button>
+  </section>
+
+  <!-- Error de carga -->
+  @if (errorCarga()) {
+    <section class="alert-banner" role="alert">
+      <div class="alert-content">
+        <lucide-icon [img]="iconAlert" class="alert-icon"></lucide-icon>
+        <div>
+          <strong>No se pudo obtener el reporte del {{ fechaFormateada() }}</strong>
+          <p>{{ errorCarga() }}</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" (click)="consultarReporte()">
+        <lucide-icon [img]="iconRefresh"></lucide-icon>
+        <span>Reintentar</span>
+      </button>
+    </section>
+  }
+
+  <!-- Tarjetas KPI -->
+  <section class="kpi-grid" aria-label="Métricas operativas del día">
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">TOTAL CITAS</span>
+        <span class="kpi-value text-primary">{{ reporte()?.totalCitas ?? 0 }}</span>
+        <span class="kpi-sub">{{ citasReservadas() }} reservadas</span>
+      </div>
+      <div class="kpi-icon bg-primary-soft">
+        <lucide-icon [img]="iconTotal"></lucide-icon>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">ATENDIDAS</span>
+        <span class="kpi-value text-success">{{ reporte()?.atendidas ?? 0 }}</span>
+        <span class="kpi-sub">Con atención médica</span>
+      </div>
+      <div class="kpi-icon bg-success-soft">
+        <lucide-icon [img]="iconAtendidas"></lucide-icon>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">AUSENTES</span>
+        <span class="kpi-value text-warning">{{ reporte()?.ausentes ?? 0 }}</span>
+        <span class="kpi-sub">Pacientes no asistieron</span>
+      </div>
+      <div class="kpi-icon bg-warning-soft">
+        <lucide-icon [img]="iconAusentes"></lucide-icon>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">CANCELADAS</span>
+        <span class="kpi-value text-muted">{{ reporte()?.canceladas ?? 0 }}</span>
+        <span class="kpi-sub">Citas anuladas</span>
+      </div>
+      <div class="kpi-icon bg-muted-soft">
+        <lucide-icon [img]="iconCanceladas"></lucide-icon>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">AUSENTISMO</span>
+        <span class="kpi-value text-danger">
+          {{ (reporte()?.porcentajeAusentismo ?? 0) | number: '1.1-2' }}%
+        </span>
+        <span class="kpi-sub">Sobre citas concluidas</span>
+      </div>
+      <div class="kpi-icon bg-danger-soft">
+        <lucide-icon [img]="iconAusentismo"></lucide-icon>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tabla de detalle de atenciones -->
+  <section class="table-container" aria-label="Detalle de atenciones del día">
+    <div class="table-header">
+      <div class="table-title-group">
+        <lucide-icon [img]="iconStethoscope" class="title-icon"></lucide-icon>
+        <div>
+          <h2 class="table-title">Atenciones del {{ fechaFormateada() }}</h2>
+          <p class="table-subtitle">
+            {{ atencionesFiltradas().length }} de {{ reporte()?.atenciones?.length ?? 0 }} registros mostrados
+          </p>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <lucide-icon [img]="iconSearch" class="search-icon"></lucide-icon>
+        <input
+          type="search"
+          class="search-input"
+          placeholder="Filtrar por paciente, DNI, médico o CIE-10..."
+          [value]="busqueda()"
+          (input)="onBusquedaInput($event)"
+          aria-label="Filtrar atenciones del reporte"
+        />
+        @if (busqueda()) {
+          <button
+            type="button"
+            class="btn-clear-search"
+            (click)="limpiarBusqueda()"
+            aria-label="Limpiar búsqueda"
+          >
+            <lucide-icon [img]="iconX"></lucide-icon>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Paciente</th>
+            <th scope="col">DNI</th>
+            <th scope="col">Médico</th>
+            <th scope="col">Diagnóstico</th>
+            <th scope="col">CIE-10</th>
+            <th scope="col">Recetas</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (cargando()) {
+            <tr>
+              <td colspan="6">
+                <div class="estado-vacio">
+                  <span class="spinner spinner-lg" aria-hidden="true"></span>
+                  <span>Cargando reporte operativo del {{ fechaFormateada() }}...</span>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (atencion of atencionesFiltradas(); track $index) {
+              <tr>
+                <td class="cell-strong">{{ atencion.paciente }}</td>
+                <td class="cell-mono">{{ atencion.dni }}</td>
+                <td>{{ atencion.medico }}</td>
+                <td>{{ atencion.diagnostico }}</td>
+                <td>
+                  <span class="cie-badge">{{ atencion.codigoCie10 }}</span>
+                </td>
+                <td class="cell-receta">
+                  {{ atencion.recetaResumen || 'Sin receta registrada' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  <div class="estado-vacio">
+                    @if (busqueda()) {
+                      <span>No hay atenciones que coincidan con "{{ busqueda() }}".</span>
+                      <button type="button" class="btn btn-outline btn-sm" (click)="limpiarBusqueda()">
+                        Limpiar búsqueda
+                      </button>
+                    } @else {
+                      <span>No se registraron atenciones médicas para el {{ fechaFormateada() }}.</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
