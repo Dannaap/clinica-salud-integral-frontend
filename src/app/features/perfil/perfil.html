@@ -1,40 +1,451 @@
-<section class="page-title-row">
-  <div class="title-info">
-    <h1 class="page-main-heading">Mi perfil</h1>
-    <p class="page-sub-heading">Información de tu cuenta en la clínica.</p>
-  </div>
-</section>
+<div class="perfil-page">
+  <nav class="breadcrumbs" aria-label="Migas de pan">
+    <a routerLink="/dashboard" class="breadcrumb-link">Inicio</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">Perfil</span>
+  </nav>
 
-<section class="perfil-card">
-  <div class="perfil-header">
-    <div class="avatar">{{ usuario.iniciales }}</div>
-    <div>
-      <h2>{{ usuario.nombre }}</h2>
-      <span class="rol-badge">{{ usuario.rol }}</span>
+  <section class="page-title-row">
+    <div class="title-info">
+      <h1 class="page-main-heading">Mi perfil</h1>
+      <p class="page-sub-heading">Administra los datos de tu cuenta y la seguridad de tu acceso.</p>
     </div>
-  </div>
 
-  <div class="perfil-grid">
-    <div class="form-group">
-      <label>Nombre completo</label>
-      <input type="text" [value]="usuario.nombre" readonly />
-    </div>
-    <div class="form-group">
-      <label>Correo electrónico</label>
-      <input type="email" [value]="usuario.email" readonly />
-    </div>
-    <div class="form-group">
-      <label>DNI</label>
-      <input type="text" [value]="usuario.dni" readonly />
-    </div>
-    <div class="form-group">
-      <label>Rol</label>
-      <input type="text" [value]="usuario.rol" readonly />
-    </div>
-  </div>
+    @if (cargandoCuenta()) {
+      <span class="sync-badge" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Sincronizando cuenta...</span>
+      </span>
+    }
+  </section>
 
-  <div class="perfil-footer">
-    <button class="btn btn-outline" type="button">Cambiar contraseña</button>
-    <button class="btn btn-primary" type="button">Editar perfil</button>
+  @if (requiereReautenticacion()) {
+    <section class="alert-banner alert-warning" role="alert">
+      <div class="alert-content">
+        <lucide-icon [img]="iconAlertTriangle" class="alert-icon"></lucide-icon>
+        <div>
+          <strong>Correo electrónico actualizado — Re-autenticación requerida</strong>
+          <p>
+            Tu correo fue guardado correctamente, pero tu token actual sigue asociado al correo
+            anterior. Vuelve a iniciar sesión con tu nuevo correo para evitar errores de acceso.
+          </p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-warning-action" (click)="reautenticar()">
+        <lucide-icon [img]="iconLogOut"></lucide-icon>
+        <span>Iniciar sesión nuevamente</span>
+      </button>
+    </section>
+  }
+
+  @if (errorCarga() && !requiereReautenticacion()) {
+    <section class="alert-banner alert-danger" role="alert">
+      <div class="alert-content">
+        <lucide-icon [img]="iconAlertCircle" class="alert-icon"></lucide-icon>
+        <div>
+          <strong>No se pudo actualizar la información desde el servidor</strong>
+          <p>{{ errorCarga() }}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        (click)="cargarCuenta()"
+        [disabled]="cargandoCuenta()"
+      >
+        <lucide-icon [img]="iconRefresh"></lucide-icon>
+        <span>Reintentar</span>
+      </button>
+    </section>
+  }
+
+  <section class="perfil-card">
+    <div class="perfil-header">
+      <div class="avatar" aria-hidden="true">{{ perfil().iniciales }}</div>
+      <div class="perfil-identity">
+        <h2>{{ perfil().nombreCompleto || 'Usuario' }}</h2>
+        <div class="perfil-badges">
+          <span class="rol-badge">{{ perfil().rolLabel }}</span>
+          @if (perfil().especialidad) {
+            <span class="especialidad-badge">{{ perfil().especialidad }}</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="perfil-grid">
+      <div class="form-group">
+        <label for="perfil-nombres">Nombres</label>
+        <input id="perfil-nombres" type="text" [value]="perfil().nombres" readonly />
+      </div>
+
+      <div class="form-group">
+        <label for="perfil-apellidos">Apellidos</label>
+        <input id="perfil-apellidos" type="text" [value]="perfil().apellidos" readonly />
+      </div>
+
+      <div class="form-group full-width">
+        <label for="perfil-email">Correo electrónico</label>
+        <input id="perfil-email" type="email" [value]="perfil().email" readonly />
+      </div>
+
+      <div class="form-group">
+        <label for="perfil-dni">
+          DNI
+          <span class="readonly-tag">Solo lectura</span>
+        </label>
+        <input id="perfil-dni" type="text" [value]="perfil().dni" readonly />
+      </div>
+
+      <div class="form-group">
+        <label for="perfil-rol">
+          Rol en el sistema
+          <span class="readonly-tag">Solo lectura</span>
+        </label>
+        <input id="perfil-rol" type="text" [value]="perfil().rolLabel" readonly />
+      </div>
+    </div>
+
+    <div class="perfil-footer">
+      <button
+        class="btn btn-outline"
+        type="button"
+        (click)="abrirCambiarContrasena()"
+        [disabled]="cargandoCuenta() || requiereReautenticacion()"
+      >
+        <lucide-icon [img]="iconLock"></lucide-icon>
+        <span>Cambiar contraseña</span>
+      </button>
+
+      <button
+        class="btn btn-primary"
+        type="button"
+        (click)="abrirEditarPerfil()"
+        [disabled]="cargandoCuenta() || requiereReautenticacion()"
+      >
+        <lucide-icon [img]="iconPencil"></lucide-icon>
+        <span>Editar perfil</span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- Modal: Editar perfil -->
+@if (modalEditarAbierto()) {
+  <div class="modal-backdrop" (click)="cerrarEditarPerfil()">
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-editar-perfil"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="titulo-modal-editar-perfil">Editar perfil</h2>
+          <p class="modal-subtitle">Actualiza tus nombres, apellidos o correo electrónico.</p>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="cerrarEditarPerfil()"
+          [disabled]="guardandoPerfil()"
+          aria-label="Cerrar"
+        >
+          <lucide-icon [img]="iconX"></lucide-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="formPerfil" (ngSubmit)="guardarPerfil()" novalidate>
+        <div class="modal-body form-grid">
+          @if (errorEditar()) {
+            <div class="inline-alert inline-alert-danger full-width" role="alert">
+              <lucide-icon [img]="iconAlertCircle"></lucide-icon>
+              <span>{{ errorEditar() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label class="form-label" for="editar-nombres">Nombres</label>
+            <input
+              id="editar-nombres"
+              type="text"
+              class="form-input"
+              formControlName="nombres"
+              autocomplete="given-name"
+              [class.is-invalid]="tieneErrorPerfil('nombres')"
+            />
+            @if (tieneErrorPerfil('nombres')) {
+              <span class="form-error">
+                @if (formPerfil.controls.nombres.hasError('maxlength')) {
+                  Máximo 100 caracteres.
+                } @else {
+                  Ingresa tus nombres.
+                }
+              </span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="editar-apellidos">Apellidos</label>
+            <input
+              id="editar-apellidos"
+              type="text"
+              class="form-input"
+              formControlName="apellidos"
+              autocomplete="family-name"
+              [class.is-invalid]="tieneErrorPerfil('apellidos')"
+            />
+            @if (tieneErrorPerfil('apellidos')) {
+              <span class="form-error">
+                @if (formPerfil.controls.apellidos.hasError('maxlength')) {
+                  Máximo 100 caracteres.
+                } @else {
+                  Ingresa tus apellidos.
+                }
+              </span>
+            }
+          </div>
+
+          <div class="form-group full-width">
+            <label class="form-label" for="editar-email">Correo electrónico</label>
+            <input
+              id="editar-email"
+              type="email"
+              class="form-input"
+              formControlName="email"
+              autocomplete="email"
+              [class.is-invalid]="tieneErrorPerfil('email')"
+            />
+            @if (tieneErrorPerfil('email')) {
+              <span class="form-error">
+                @if (formPerfil.controls.email.hasError('required')) {
+                  Ingresa tu correo electrónico.
+                } @else if (formPerfil.controls.email.hasError('maxlength')) {
+                  Máximo 150 caracteres.
+                } @else {
+                  Ingresa un correo electrónico válido.
+                }
+              </span>
+            }
+          </div>
+
+          @if (emailModificado()) {
+            <div class="inline-alert inline-alert-warning full-width" role="status">
+              <lucide-icon [img]="iconAlertTriangle"></lucide-icon>
+              <span>
+                Si cambias tu correo electrónico, tu token actual perderá validez y deberás volver a
+                iniciar sesión con el nuevo correo.
+              </span>
+            </div>
+          }
+
+          <p class="form-hint full-width">
+            El DNI ({{ perfil().dni || '—' }}) y el rol ({{ perfil().rolLabel || '—' }}) son de solo
+            lectura y solo pueden ser administrados por un administrador.
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline"
+            (click)="cerrarEditarPerfil()"
+            [disabled]="guardandoPerfil()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="guardandoPerfil() || !hayCambiosPerfil()"
+          >
+            @if (guardandoPerfil()) {
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Guardando...</span>
+            } @else {
+              <span>Guardar cambios</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
-</section>
+}
+
+<!-- Modal: Cambiar contraseña -->
+@if (modalContrasenaAbierto()) {
+  <div class="modal-backdrop" (click)="cerrarCambiarContrasena()">
+    <div
+      class="modal-card modal-md"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-contrasena"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="titulo-modal-contrasena">Cambiar contraseña</h2>
+          <p class="modal-subtitle">Elige una contraseña segura para proteger tu cuenta.</p>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="cerrarCambiarContrasena()"
+          [disabled]="guardandoContrasena()"
+          aria-label="Cerrar"
+        >
+          <lucide-icon [img]="iconX"></lucide-icon>
+        </button>
+      </div>
+
+      <form [formGroup]="formContrasena" (ngSubmit)="guardarContrasena()" novalidate>
+        <div class="modal-body form-stack">
+          @if (errorContrasena()) {
+            <div class="inline-alert inline-alert-danger" role="alert">
+              <lucide-icon [img]="iconAlertCircle"></lucide-icon>
+              <span>{{ errorContrasena() }}</span>
+            </div>
+          }
+
+          <div class="form-group">
+            <label class="form-label" for="password-actual">Contraseña actual</label>
+            <div class="password-input-wrapper">
+              <input
+                id="password-actual"
+                [type]="mostrarActual() ? 'text' : 'password'"
+                class="form-input"
+                formControlName="contrasenaActual"
+                autocomplete="current-password"
+                placeholder="Ingresa tu contraseña actual"
+                [class.is-invalid]="tieneErrorContrasena('contrasenaActual')"
+              />
+              <button
+                type="button"
+                class="btn-toggle-eye"
+                (click)="mostrarActual.set(!mostrarActual())"
+                [attr.aria-label]="mostrarActual() ? 'Ocultar contraseña actual' : 'Mostrar contraseña actual'"
+              >
+                <lucide-icon [img]="mostrarActual() ? iconEyeOff : iconEye"></lucide-icon>
+              </button>
+            </div>
+            @if (tieneErrorContrasena('contrasenaActual')) {
+              <span class="form-error">Ingresa tu contraseña actual.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password-nueva">Nueva contraseña</label>
+            <div class="password-input-wrapper">
+              <input
+                id="password-nueva"
+                [type]="mostrarNueva() ? 'text' : 'password'"
+                class="form-input"
+                formControlName="contrasenaNueva"
+                autocomplete="new-password"
+                placeholder="Crea una nueva contraseña"
+                [class.is-invalid]="tieneErrorContrasena('contrasenaNueva') || mostrarErrorIgualActual()"
+              />
+              <button
+                type="button"
+                class="btn-toggle-eye"
+                (click)="mostrarNueva.set(!mostrarNueva())"
+                [attr.aria-label]="mostrarNueva() ? 'Ocultar nueva contraseña' : 'Mostrar nueva contraseña'"
+              >
+                <lucide-icon [img]="mostrarNueva() ? iconEyeOff : iconEye"></lucide-icon>
+              </button>
+            </div>
+            @if (tieneErrorContrasena('contrasenaNueva')) {
+              <span class="form-error">
+                @if (formContrasena.controls.contrasenaNueva.hasError('required')) {
+                  Ingresa la nueva contraseña.
+                } @else {
+                  La contraseña debe cumplir todos los requisitos indicados abajo.
+                }
+              </span>
+            } @else if (mostrarErrorIgualActual()) {
+              <span class="form-error">La nueva contraseña debe ser distinta a la actual.</span>
+            }
+          </div>
+
+          <div class="password-checklist" aria-label="Requisitos de la nueva contraseña">
+            <p class="checklist-title">Requisitos de seguridad:</p>
+            <ul>
+              <li [class.met]="passwordChecks().minLength">
+                <lucide-icon [img]="passwordChecks().minLength ? iconCheckCircle : iconCircle"></lucide-icon>
+                <span>Mínimo 8 caracteres</span>
+              </li>
+              <li [class.met]="passwordChecks().hasUppercase">
+                <lucide-icon [img]="passwordChecks().hasUppercase ? iconCheckCircle : iconCircle"></lucide-icon>
+                <span>Al menos una letra mayúscula (A-Z)</span>
+              </li>
+              <li [class.met]="passwordChecks().hasLowercase">
+                <lucide-icon [img]="passwordChecks().hasLowercase ? iconCheckCircle : iconCircle"></lucide-icon>
+                <span>Al menos una letra minúscula (a-z)</span>
+              </li>
+              <li [class.met]="passwordChecks().hasNumber">
+                <lucide-icon [img]="passwordChecks().hasNumber ? iconCheckCircle : iconCircle"></lucide-icon>
+                <span>Al menos un número (0-9)</span>
+              </li>
+              <li [class.met]="passwordChecks().hasSpecial">
+                <lucide-icon [img]="passwordChecks().hasSpecial ? iconCheckCircle : iconCircle"></lucide-icon>
+                <span>Al menos un carácter especial (!&#64;#$%...)</span>
+              </li>
+              <li [class.met]="passwordChecks().distintaActual">
+                <lucide-icon [img]="passwordChecks().distintaActual ? iconCheckCircle : iconCircle"></lucide-icon>
+                <span>Distinta a la contraseña actual</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password-confirmar">Confirmar nueva contraseña</label>
+            <div class="password-input-wrapper">
+              <input
+                id="password-confirmar"
+                [type]="mostrarConfirmar() ? 'text' : 'password'"
+                class="form-input"
+                formControlName="confirmarContrasena"
+                autocomplete="new-password"
+                placeholder="Vuelve a escribir la nueva contraseña"
+                [class.is-invalid]="tieneErrorContrasena('confirmarContrasena') || mostrarErrorNoCoinciden()"
+              />
+              <button
+                type="button"
+                class="btn-toggle-eye"
+                (click)="mostrarConfirmar.set(!mostrarConfirmar())"
+                [attr.aria-label]="mostrarConfirmar() ? 'Ocultar confirmación' : 'Mostrar confirmación'"
+              >
+                <lucide-icon [img]="mostrarConfirmar() ? iconEyeOff : iconEye"></lucide-icon>
+              </button>
+            </div>
+            @if (tieneErrorContrasena('confirmarContrasena')) {
+              <span class="form-error">Confirma tu nueva contraseña.</span>
+            } @else if (mostrarErrorNoCoinciden()) {
+              <span class="form-error">Las contraseñas no coinciden.</span>
+            }
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline"
+            (click)="cerrarCambiarContrasena()"
+            [disabled]="guardandoContrasena()"
+          >
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="guardandoContrasena()">
+            @if (guardandoContrasena()) {
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Actualizando...</span>
+            } @else {
+              <span>Actualizar contraseña</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

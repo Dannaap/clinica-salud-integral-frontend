@@ -182,6 +182,33 @@ export class AuthService {
   obtenerUsuario(): Usuario | null { return this.sesionActual()?.usuario ?? null; }
   obtenerRol(): string | null { return this.sesionActual()?.usuario.rol ?? null; }
 
+  // Sincroniza los datos del perfil en memoria y localStorage tras GET/PUT /cuenta
+  actualizarUsuarioSesion(datos: UsuarioDTO): void {
+    const sesion = this.sesionActual();
+    if (!sesion) {
+      return;
+    }
+
+    const usuarioActualizado: Usuario = {
+      ...sesion.usuario,
+      id: datos.id,
+      dni: datos.dni,
+      nombre: datos.nombres,
+      apellidos: datos.apellidos,
+      email: datos.email,
+      rol: datos.rol,
+      iniciales: `${datos.nombres.charAt(0)}${datos.apellidos.charAt(0)}`.toUpperCase(),
+    };
+
+    const nuevaSesion: SesionUsuario = {
+      ...sesion,
+      usuario: usuarioActualizado,
+    };
+
+    localStorage.setItem('sesion', JSON.stringify(nuevaSesion));
+    this.sesionActual.set(nuevaSesion);
+  }
+
   obtenerRutaDashboard(): string {
     const rol = this.obtenerRol() as Rol | null;
     return (rol && RUTAS_DASHBOARD_POR_ROL[rol]) || '/login';

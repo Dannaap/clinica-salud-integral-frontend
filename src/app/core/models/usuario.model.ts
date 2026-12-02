@@ -61,6 +61,19 @@ export interface ActualizarUsuarioRequest {
   rol: Rol;
 }
 
+// Cuerpo de PUT /cuenta (pe.saludintegral.clinica.usuarios.ActualizarCuentaRequest)
+export interface ActualizarCuentaRequest {
+  nombres: string;
+  apellidos: string;
+  email: string;
+}
+
+// Cuerpo de PUT /cuenta/contrasena (pe.saludintegral.clinica.usuarios.CambiarContrasenaRequest)
+export interface CambiarContrasenaRequest {
+  contrasenaActual: string;
+  contrasenaNueva: string;
+}
+
 export interface LoginResponse {
   token: string;
   usuario: Usuario;

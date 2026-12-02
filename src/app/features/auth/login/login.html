@@ -100,8 +100,6 @@
                 formControlName="password"
                 placeholder="Ingresa tu contraseña"
                 autocomplete="current-password"
-                (focus)="mostrarRequisitos.set(true)"
-                (blur)="onBlurPassword()"
               />
               <button
                 type="button"
@@ -113,50 +111,11 @@
               </button>
             </div>
 
-            @if (mostrarRequisitos() && password.value) {
-              <div class="password-tooltip">
-                <p class="tooltip-title">Tu contraseña debe tener:</p>
-                <ul class="password-checklist">
-                  <li [class.is-valid]="passwordChecks().minLength">
-                    <span class="check-indicator">
-                      <lucide-icon [img]="passwordChecks().minLength ? iconCheckCircle : iconCircle"></lucide-icon>
-                    </span>
-                    <span>Mínimo 8 caracteres</span>
-                  </li>
-                  <li [class.is-valid]="passwordChecks().hasUppercase">
-                    <span class="check-indicator">
-                      <lucide-icon [img]="passwordChecks().hasUppercase ? iconCheckCircle : iconCircle"></lucide-icon>
-                    </span>
-                    <span>Una letra mayúscula</span>
-                  </li>
-                  <li [class.is-valid]="passwordChecks().hasLowercase">
-                    <span class="check-indicator">
-                      <lucide-icon [img]="passwordChecks().hasLowercase ? iconCheckCircle : iconCircle"></lucide-icon>
-                    </span>
-                    <span>Una letra minúscula</span>
-                  </li>
-                  <li [class.is-valid]="passwordChecks().hasNumber">
-                    <span class="check-indicator">
-                      <lucide-icon [img]="passwordChecks().hasNumber ? iconCheckCircle : iconCircle"></lucide-icon>
-                    </span>
-                    <span>Un número</span>
-                  </li>
-                  <li [class.is-valid]="passwordChecks().hasSpecial">
-                    <span class="check-indicator">
-                      <lucide-icon [img]="passwordChecks().hasSpecial ? iconCheckCircle : iconCircle"></lucide-icon>
-                    </span>
-                    <span>Un símbolo (!@#$%^&*)</span>
-                  </li>
-                </ul>
-              </div>
-            }
-
           </div>
 
           @if (password.invalid && password.touched) {
             <span class="form-error">
               @if (password.errors?.['required']) { La contraseña es obligatoria }
-              @if (password.errors?.['minlength']) { Debe tener al menos 8 caracteres }
             </span>
           }
         </div>
