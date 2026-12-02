@@ -14,6 +14,13 @@
         }
       </p>
     </div>
+
+    @if (puedeGestionar()) {
+      <button class="btn btn-primary" type="button" (click)="abrirNuevaCita()">
+        <span class="material-symbols-outlined">add</span>
+        <span>Nueva cita</span>
+      </button>
+    }
   </section>
 
   <!-- KPI Summary Row -->
@@ -468,3 +475,196 @@
     </div>
   </div>
 </div>
+
+<!-- MODAL: Reservar Nueva Cita (RF-04) -->
+@if (modalReservaAbierto()) {
+  <div class="modal-backdrop" (click)="cerrarModales()">
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-reserva"
+      (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-box">
+          <span class="material-symbols-outlined icon-header">calendar_add_on</span>
+          <div>
+            <h3 class="modal-title" id="titulo-modal-reserva">Reservar Nueva Cita</h3>
+            <span class="modal-subtitle">Disponibilidad verificada en tiempo real</span>
+          </div>
+        </div>
+        <button
+          class="btn-close"
+          type="button"
+          (click)="cerrarModales()"
+          [disabled]="reservando()"
+          aria-label="Cerrar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form [formGroup]="formReserva" (ngSubmit)="confirmarReserva()" novalidate>
+        <div class="modal-body form-modal">
+          @if (errorReserva()) {
+            <p class="modal-desc modal-warning-desc" role="alert">{{ errorReserva() }}</p>
+          }
+
+          <div class="form-group">
+            <div class="label-row">
+              <label class="form-label" for="reserva-buscar-paciente">Paciente *</label>
+              <a routerLink="/pacientes/registro" class="inline-link" (click)="cerrarModales()">
+                + Registrar paciente
+              </a>
+            </div>
+            <input
+              id="reserva-buscar-paciente"
+              type="search"
+              class="form-control"
+              placeholder="Filtrar paciente por DNI (8 dígitos) o nombre..."
+              [value]="busquedaPaciente()"
+              (input)="onBuscarPacienteReserva($any($event.target).value)" />
+
+            @if (cargandoPacientes()) {
+              <div class="modal-loading">
+                <span class="spinner" aria-hidden="true"></span>
+                <span>Cargando pacientes...</span>
+              </div>
+            } @else {
+              <select
+                id="reserva-paciente"
+                class="form-control"
+                formControlName="pacienteId"
+                [class.is-invalid]="tieneErrorReserva('pacienteId')">
+                <option [ngValue]="null" disabled>
+                  Selecciona un paciente ({{ pacientesFiltrados().length }} disponibles)...
+                </option>
+                @for (p of pacientesFiltrados(); track p.id) {
+                  <option [ngValue]="p.id">{{ p.apellidos }}, {{ p.nombres }} — DNI {{ p.dni }}</option>
+                }
+              </select>
+            }
+            @if (tieneErrorReserva('pacienteId')) {
+              <span class="form-error">Selecciona un paciente para la cita.</span>
+            }
+          </div>
+
+          <div class="reserva-grid">
+            <div class="form-group">
+              <label class="form-label" for="reserva-especialidad">Especialidad</label>
+              <select
+                id="reserva-especialidad"
+                class="form-control"
+                formControlName="especialidadId">
+                <option [ngValue]="null">Todas las especialidades</option>
+                @for (esp of especialidadesDisponibles(); track esp.id) {
+                  <option [ngValue]="esp.id">{{ esp.nombre }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="reserva-medico">Médico *</label>
+              <select
+                id="reserva-medico"
+                class="form-control"
+                formControlName="medicoId"
+                [class.is-invalid]="tieneErrorReserva('medicoId')">
+                <option [ngValue]="null" disabled>
+                  {{ cargandoMedicos() ? 'Cargando médicos...' : 'Selecciona un médico...' }}
+                </option>
+                @for (m of medicosFiltradosReserva(); track m.id) {
+                  <option [ngValue]="m.id">
+                    Dr(a). {{ m.nombres }} {{ m.apellidos }} ({{ m.especialidad }})
+                  </option>
+                }
+              </select>
+              @if (tieneErrorReserva('medicoId')) {
+                <span class="form-error">Selecciona un médico.</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label class="form-label" for="reserva-turno">Turno disponible *</label>
+              @if (formReserva.controls.medicoId.value !== null) {
+                <button
+                  type="button"
+                  class="inline-link btn-link"
+                  [disabled]="cargandoTurnosReserva()"
+                  (click)="recargarTurnosReserva()">
+                  Actualizar disponibilidad
+                </button>
+              }
+            </div>
+
+            @if (formReserva.controls.medicoId.value === null) {
+              <span class="form-hint">Elige primero un médico para consultar sus horarios disponibles.</span>
+            } @else if (cargandoTurnosReserva()) {
+              <div class="modal-loading">
+                <span class="spinner" aria-hidden="true"></span>
+                <span>Consultando turnos disponibles en tiempo real...</span>
+              </div>
+            } @else if (turnosReserva().length === 0) {
+              <p class="modal-desc modal-warning-desc">
+                Este médico no tiene turnos futuros disponibles en este momento.
+              </p>
+            } @else {
+              <select
+                id="reserva-turno"
+                class="form-control"
+                formControlName="turnoId"
+                [class.is-invalid]="tieneErrorReserva('turnoId')">
+                <option [ngValue]="null" disabled>
+                  Selecciona un horario ({{ turnosReserva().length }} libres)...
+                </option>
+                @for (turno of turnosReserva(); track turno.id) {
+                  <option [ngValue]="turno.id">
+                    {{ fecha(turno.fecha) }} • {{ turno.horaInicio }} – {{ turno.horaFin }} hrs
+                  </option>
+                }
+              </select>
+            }
+            @if (tieneErrorReserva('turnoId')) {
+              <span class="form-error">Selecciona un turno disponible.</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="reserva-motivo">Motivo de la consulta</label>
+            <textarea
+              id="reserva-motivo"
+              class="form-control"
+              rows="2"
+              maxlength="500"
+              formControlName="motivo"
+              placeholder="Ej. Control preventivo, chequeo general (opcional)..."></textarea>
+            <span class="form-hint">Máximo 500 caracteres.</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            class="btn btn-outline"
+            type="button"
+            (click)="cerrarModales()"
+            [disabled]="reservando()">
+            Cancelar
+          </button>
+          <button
+            class="btn btn-primary"
+            type="submit"
+            [disabled]="reservando() || formReserva.invalid || turnosReserva().length === 0">
+            @if (reservando()) {
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Reservando...</span>
+            } @else {
+              <span class="material-symbols-outlined">event_available</span>
+              <span>Confirmar Reserva</span>
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

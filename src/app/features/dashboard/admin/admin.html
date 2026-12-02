@@ -152,7 +152,7 @@
           <span class="quick-action-label">Registrar paciente</span>
         </button>
 
-        <button class="quick-action-btn" type="button" (click)="mostrarProximamente('Agendar cita')">
+        <button class="quick-action-btn" type="button" [routerLink]="['/citas']" [queryParams]="{ nueva: 'true' }">
           <div class="quick-action-icon">
             <span class="material-symbols-outlined">add_task</span>
           </div>

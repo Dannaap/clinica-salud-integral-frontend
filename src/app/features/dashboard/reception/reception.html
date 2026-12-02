@@ -20,7 +20,7 @@
         <p>Registra una cita en el sistema en menos de 3 pasos</p>
       </div>
     </div>
-    <button class="btn-banner" type="button" (click)="mostrarProximamente('Agendar nueva cita')">
+    <button class="btn-banner" type="button" [routerLink]="['/citas']" [queryParams]="{ nueva: 'true' }">
       <span class="material-symbols-outlined">add</span>
       <span>Nueva cita</span>
     </button>
@@ -87,10 +87,10 @@
           <span class="material-symbols-outlined text-primary">event_available</span>
           <h2 class="card-title">Citas de hoy</h2>
         </div>
-        <button type="button" class="link-primary" (click)="mostrarProximamente('Listado completo de citas')">
+        <a class="link-primary" [routerLink]="['/citas']" [queryParams]="{ pestana: 'todas' }">
           <span>Ver todas</span>
           <span class="material-symbols-outlined">arrow_forward</span>
-        </button>
+        </a>
       </div>
       <div class="table-wrapper">
         <table class="data-table">
@@ -140,10 +140,10 @@
         </table>
       </div>
       <div class="table-footer">
-        <button type="button" class="link-primary" (click)="mostrarProximamente('Agenda completa')">
+        <a class="link-primary" [routerLink]="['/citas']" [queryParams]="{ pestana: 'todas' }">
           <span>Ver agenda completa</span>
           <span class="material-symbols-outlined">arrow_forward</span>
-        </button>
+        </a>
       </div>
     </div>
 
@@ -161,15 +161,15 @@
             <div class="quick-icon"><span class="material-symbols-outlined">person_search</span></div>
             <span class="quick-label">Buscar paciente</span>
           </button>
-          <button class="quick-btn" type="button" (click)="mostrarProximamente('Agendar cita')">
+          <button class="quick-btn" type="button" [routerLink]="['/citas']" [queryParams]="{ nueva: 'true' }">
             <div class="quick-icon"><span class="material-symbols-outlined">calendar_month</span></div>
             <span class="quick-label">Agendar cita</span>
           </button>
-          <button class="quick-btn" type="button" (click)="mostrarProximamente('Reprogramar cita')">
+          <button class="quick-btn" type="button" [routerLink]="['/citas']" [queryParams]="{ pestana: 'todas', estado: 'RESERVADA' }">
             <div class="quick-icon"><span class="material-symbols-outlined">update</span></div>
             <span class="quick-label">Reprogramar</span>
           </button>
-          <button class="quick-btn" type="button" (click)="mostrarProximamente('Cancelar cita')">
+          <button class="quick-btn" type="button" [routerLink]="['/citas']" [queryParams]="{ pestana: 'todas', estado: 'RESERVADA' }">
             <div class="quick-icon"><span class="material-symbols-outlined">event_busy</span></div>
             <span class="quick-label">Cancelar cita</span>
           </button>
@@ -223,7 +223,13 @@
         <h3 class="doctor-name">{{ m.nombre }}</h3>
         <span class="doctor-specialty">{{ m.especialidad }}</span>
         <span class="badge badge-disponible">{{ m.horario }}</span>
-        <button class="btn-doctor" type="button" (click)="mostrarProximamente('Agendar con ' + m.nombre)">Agendar</button>
+        <button
+          class="btn-doctor"
+          type="button"
+          [routerLink]="['/citas']"
+          [queryParams]="{ nueva: 'true', medicoId: m.medicoId }">
+          Agendar
+        </button>
       </div>
     </div>
     <ng-template #sinMedicos>

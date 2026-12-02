@@ -11,6 +11,7 @@ import { Turno } from '../../../core/models/turno.model';
 import { fechaLargaDeHoy, hoyIso, iniciales, saludoDelDia } from '../../../core/utils/fechas';
 
 interface MedicoDisponible {
+  medicoId: number;
   nombre: string;
   iniciales: string;
   especialidad: string;
@@ -86,6 +87,7 @@ export class ReceptionComponent implements OnInit {
       const desde = turnos.map((t) => t.horaInicio).sort()[0];
       const hasta = turnos.map((t) => t.horaFin).sort().at(-1);
       return {
+        medicoId: turnos[0].medicoId,
         nombre: turnos[0].medicoNombre,
         iniciales: turnos[0].iniciales,
         especialidad: turnos[0].especialidad,

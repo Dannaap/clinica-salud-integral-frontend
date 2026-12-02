@@ -81,7 +81,7 @@ export const routes: Routes = [
         path: 'citas',
         canActivate: [roleGuard],
         data: {
-          roles: ['MEDICO', 'ADMIN'],
+          roles: ['MEDICO', 'ADMIN', 'RECEPCION'],
           header: {
             titulo: 'Citas Médicas',
             subtitulo: 'Agenda de consultas y gestión de pacientes',
