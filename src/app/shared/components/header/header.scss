@@ -94,6 +94,10 @@ $neutral-100: #f8f9fa;
     align-items: center;
     gap: 1rem;
 
+    .notification-menu {
+      position: relative;
+    }
+
     .btn-notification {
       position: relative;
       width: 40px;
@@ -115,18 +119,210 @@ $neutral-100: #f8f9fa;
       .notification-badge {
         position: absolute;
         top: 6px;
-        right: 6px;
+        right: 4px;
         min-width: 18px;
         height: 18px;
-        padding: 0 4px;
+        padding: 0 5px;
         background: $danger;
         color: white;
         border-radius: 9999px;
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 700;
         display: flex;
         align-items: center;
         justify-content: center;
+      }
+    }
+
+    .notification-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 360px;
+      max-width: calc(100vw - 24px);
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      z-index: 1000;
+      overflow: hidden;
+    }
+
+    .dropdown-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid #e2e8f0;
+
+      .dropdown-title-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .dropdown-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: $neutral-900;
+      }
+
+      .dropdown-count {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #e7f1ff;
+        color: $primary-dark;
+      }
+
+      .btn-refresh {
+        width: 30px;
+        height: 30px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: $neutral-700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        .material-symbols-outlined {
+          font-size: 18px;
+        }
+
+        &:hover:not(:disabled) {
+          background: $neutral-100;
+          color: $primary;
+        }
+
+        &:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+      }
+    }
+
+    .dropdown-body {
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .dropdown-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 28px 16px;
+      color: $neutral-700;
+      font-size: 13px;
+      text-align: center;
+
+      .material-symbols-outlined {
+        font-size: 28px;
+        color: $neutral-400;
+      }
+    }
+
+    .dropdown-item {
+      width: 100%;
+      text-align: left;
+      border: none;
+      border-bottom: 1px solid #f1f5f9;
+      background: white;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: background 0.15s;
+
+      &:hover {
+        background: #f8fafc;
+      }
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      .item-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .item-tipo,
+      .item-estado {
+        font-size: 10.5px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 999px;
+      }
+
+      .item-tipo {
+        background: #e7f1ff;
+        color: $primary-dark;
+
+        &[data-tipo='RECORDATORIO'] { background: #fef3c7; color: #92400e; }
+        &[data-tipo='REPROGRAMACION'] { background: #ede9fe; color: #5b21b6; }
+        &[data-tipo='CANCELACION'] { background: #fee2e2; color: #991b1b; }
+      }
+
+      .item-estado {
+        background: #f1f5f9;
+        color: #475569;
+
+        &[data-estado='ENVIADA'] { background: #d1e7dd; color: #0f5132; }
+        &[data-estado='REGISTRADA'] { background: #cfe2ff; color: #084298; }
+        &[data-estado='SIN_CORREO'] { background: #fff3cd; color: #664d03; }
+        &[data-estado='ERROR'] { background: #f8d7da; color: #842029; }
+      }
+
+      .item-paciente {
+        font-size: 13px;
+        font-weight: 600;
+        color: $neutral-900;
+      }
+
+      .item-mensaje {
+        font-size: 12px;
+        color: $neutral-700;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .item-fecha {
+        font-size: 11px;
+        color: #64748b;
+      }
+    }
+
+    .dropdown-footer {
+      border-top: 1px solid #e2e8f0;
+      padding: 10px 16px;
+      background: #f8fafc;
+
+      .dropdown-link {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: $primary;
+        text-decoration: none;
+
+        .material-symbols-outlined {
+          font-size: 16px;
+        }
+
+        &:hover {
+          color: $primary-dark;
+        }
       }
     }
   }

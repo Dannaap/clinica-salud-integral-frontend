@@ -43,6 +43,11 @@
       <span>Atenciones</span>
     </a>
 
+    <a routerLink="/notificaciones" routerLinkActive="active" class="nav-item" *ngIf="!esMedico">
+      <span class="material-symbols-outlined">notifications</span>
+      <span>Notificaciones</span>
+    </a>
+
     <a routerLink="/reportes" routerLinkActive="active" class="nav-item" *ngIf="esAdmin">
       <span class="material-symbols-outlined">bar_chart</span>
       <span>Reportes</span>

@@ -1,0 +1,235 @@
+<div class="notificaciones-page">
+  <!-- Breadcrumbs -->
+  <nav class="breadcrumbs" aria-label="Migas de pan">
+    <a routerLink="/dashboard" class="breadcrumb-link">Inicio</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">Notificaciones</span>
+  </nav>
+
+  <!-- Encabezado -->
+  <section class="page-title-row">
+    <div class="title-info">
+      <h1 class="page-main-heading">Notificaciones automáticas</h1>
+      <p class="page-sub-heading">
+        Historial de confirmaciones, recordatorios, reprogramaciones y cancelaciones de citas.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="cargarNotificaciones(true)"
+      [disabled]="cargando()"
+    >
+      @if (cargando()) {
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Actualizando...</span>
+      } @else {
+        <lucide-icon [img]="iconRefresh"></lucide-icon>
+        <span>Actualizar</span>
+      }
+    </button>
+  </section>
+
+  <!-- Tarjetas KPI -->
+  <section class="kpi-grid" aria-label="Resumen de notificaciones">
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">TOTAL MOSTRADAS</span>
+        <span class="kpi-value text-primary">{{ stats().total }}</span>
+        <span class="kpi-sub">Según filtros activos</span>
+      </div>
+      <div class="kpi-icon bg-primary-soft">
+        <lucide-icon [img]="iconBell"></lucide-icon>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">ENVIADAS</span>
+        <span class="kpi-value text-success">{{ stats().enviadas }}</span>
+        <span class="kpi-sub">Entregadas por correo</span>
+      </div>
+      <div class="kpi-icon bg-success-soft">
+        <lucide-icon [img]="iconCheck"></lucide-icon>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">REGISTRADAS</span>
+        <span class="kpi-value text-info">{{ stats().registradas }}</span>
+        <span class="kpi-sub">Guardadas en historial</span>
+      </div>
+      <div class="kpi-icon bg-info-soft">
+        <lucide-icon [img]="iconClock"></lucide-icon>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">SIN CORREO / ERROR</span>
+        <span class="kpi-value text-warning">{{ stats().incidencias }}</span>
+        <span class="kpi-sub">{{ stats().sinCorreo }} sin correo • {{ stats().errores }} errores</span>
+      </div>
+      <div class="kpi-icon bg-warning-soft">
+        <lucide-icon [img]="iconWarning"></lucide-icon>
+      </div>
+    </div>
+  </section>
+
+  <!-- Barra de filtros -->
+  <section class="filters-card" aria-label="Filtros de notificaciones">
+    <div class="search-box">
+      <lucide-icon [img]="iconSearch" class="search-icon"></lucide-icon>
+      <input
+        type="search"
+        class="filter-input"
+        placeholder="Buscar por paciente, destinatario o mensaje..."
+        [value]="busqueda()"
+        (input)="onBusquedaInput($event)"
+        aria-label="Buscar notificaciones"
+      />
+    </div>
+
+    <select
+      class="filter-select"
+      [value]="filtroTipo()"
+      (change)="onTipoChange($event)"
+      aria-label="Filtrar por tipo"
+    >
+      <option value="">Tipo: Todos</option>
+      <option value="CONFIRMACION">Confirmación</option>
+      <option value="RECORDATORIO">Recordatorio</option>
+      <option value="REPROGRAMACION">Reprogramación</option>
+      <option value="CANCELACION">Cancelación</option>
+    </select>
+
+    <select
+      class="filter-select"
+      [value]="filtroEstado()"
+      (change)="onEstadoChange($event)"
+      aria-label="Filtrar por estado de entrega"
+    >
+      <option value="">Estado: Todos</option>
+      <option value="REGISTRADA">Registrada</option>
+      <option value="ENVIADA">Enviada</option>
+      <option value="SIN_CORREO">Sin correo</option>
+      <option value="ERROR">Error de envío</option>
+    </select>
+
+    <div class="cita-filter-group">
+      <input
+        type="number"
+        min="1"
+        class="filter-input cita-input"
+        placeholder="N° cita"
+        [value]="filtroCitaId()"
+        (input)="onCitaIdInput($event)"
+        (keyup.enter)="aplicarFiltroCita()"
+        (blur)="aplicarFiltroCita()"
+        aria-label="Filtrar por número de cita"
+      />
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline btn-sm"
+      (click)="limpiarFiltros()"
+      [disabled]="cargando() || !hayFiltrosActivos()"
+    >
+      <lucide-icon [img]="iconX"></lucide-icon>
+      <span>Limpiar</span>
+    </button>
+  </section>
+
+  <!-- Banner de error -->
+  @if (errorCarga()) {
+    <section class="alert-banner" role="alert">
+      <div class="alert-content">
+        <lucide-icon [img]="iconError" class="alert-icon"></lucide-icon>
+        <div>
+          <strong>No se pudo cargar el historial de notificaciones</strong>
+          <p>{{ errorCarga() }}</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" (click)="cargarNotificaciones()">
+        <lucide-icon [img]="iconRefresh"></lucide-icon>
+        <span>Reintentar</span>
+      </button>
+    </section>
+  }
+
+  <!-- Tabla de notificaciones -->
+  <section class="table-container" aria-label="Historial de notificaciones">
+    <div class="table-header">
+      <h2 class="table-title">Registro de eventos</h2>
+      <span class="table-count">{{ notificacionesFiltradas().length }} registros</span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Fecha y hora</th>
+            <th scope="col">Cita</th>
+            <th scope="col">Paciente</th>
+            <th scope="col">Destinatario</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Mensaje</th>
+            <th scope="col">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (cargando()) {
+            <tr>
+              <td colspan="7">
+                <div class="estado-vacio">
+                  <span class="spinner spinner-lg" aria-hidden="true"></span>
+                  <span>Cargando notificaciones...</span>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (item of notificacionesFiltradas(); track item.id) {
+              <tr>
+                <td class="cell-nowrap cell-mono">{{ formatearFechaHora(item.creadaEn) }}</td>
+                <td class="cell-nowrap">
+                  <span class="cita-badge">#{{ item.citaId }}</span>
+                </td>
+                <td class="cell-strong">{{ item.paciente }}</td>
+                <td class="cell-destinatario">{{ item.destinatario }}</td>
+                <td class="cell-nowrap">
+                  <span class="badge-tipo" [attr.data-tipo]="item.tipo">
+                    {{ etiquetaTipo(item.tipo) }}
+                  </span>
+                </td>
+                <td class="cell-mensaje">{{ item.mensaje }}</td>
+                <td class="cell-nowrap">
+                  <span class="badge-estado" [attr.data-estado]="item.estadoEntrega">
+                    {{ etiquetaEstado(item.estadoEntrega) }}
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">
+                  <div class="estado-vacio">
+                    @if (hayFiltrosActivos()) {
+                      <span>No se encontraron notificaciones con los filtros aplicados.</span>
+                      <button type="button" class="btn btn-outline btn-sm" (click)="limpiarFiltros()">
+                        Restablecer filtros
+                      </button>
+                    } @else {
+                      <span>Aún no se han generado notificaciones en el sistema.</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

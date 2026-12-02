@@ -21,9 +21,90 @@
   </div>
 
   <div class="header-actions">
-    <button class="btn-notification" title="Notificaciones" type="button" aria-label="Notificaciones" (click)="mostrarNotificaciones()">
-      <span class="material-symbols-outlined">notifications</span>
-      <span class="notification-badge" *ngIf="notificaciones > 0">{{ notificaciones }}</span>
-    </button>
+    @if (puedeVerNotificaciones()) {
+      <div class="notification-menu">
+        <button
+          class="btn-notification"
+          title="Notificaciones"
+          type="button"
+          aria-label="Notificaciones"
+          [attr.aria-expanded]="panelNotificacionesAbierto()"
+          (click)="toggleNotificaciones($event)"
+        >
+          <span class="material-symbols-outlined">notifications</span>
+          @if (badgeNotificaciones()) {
+            <span class="notification-badge">{{ badgeNotificaciones() }}</span>
+          }
+        </button>
+
+        @if (panelNotificacionesAbierto()) {
+          <div class="notification-dropdown" role="dialog" aria-label="Notificaciones recientes">
+            <div class="dropdown-header">
+              <div class="dropdown-title-group">
+                <span class="dropdown-title">Notificaciones</span>
+                <span class="dropdown-count">{{ totalNotificaciones() }}</span>
+              </div>
+              <button
+                type="button"
+                class="btn-refresh"
+                title="Actualizar notificaciones"
+                aria-label="Actualizar notificaciones"
+                [disabled]="cargandoNotificaciones()"
+                (click)="recargarNotificaciones($event)"
+              >
+                <span class="material-symbols-outlined">refresh</span>
+              </button>
+            </div>
+
+            <div class="dropdown-body">
+              @if (cargandoNotificaciones() && notificacionesRecientes().length === 0) {
+                <div class="dropdown-empty">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span>Cargando notificaciones...</span>
+                </div>
+              } @else if (notificacionesRecientes().length === 0) {
+                <div class="dropdown-empty">
+                  <span class="material-symbols-outlined">notifications_off</span>
+                  <span>No hay notificaciones registradas.</span>
+                </div>
+              } @else {
+                @for (item of notificacionesRecientes(); track item.id) {
+                  <button
+                    type="button"
+                    class="dropdown-item"
+                    (click)="irANotificaciones()"
+                  >
+                    <div class="item-top">
+                      <span class="item-tipo" [attr.data-tipo]="item.tipo">
+                        {{ etiquetaTipo(item.tipo) }}
+                      </span>
+                      <span class="item-estado" [attr.data-estado]="item.estadoEntrega">
+                        {{ etiquetaEstado(item.estadoEntrega) }}
+                      </span>
+                    </div>
+                    <span class="item-paciente">{{ item.paciente }}</span>
+                    <span class="item-mensaje">{{ item.mensaje }}</span>
+                    <span class="item-fecha">
+                      Cita #{{ item.citaId }} • {{ formatearFechaHora(item.creadaEn) }}
+                    </span>
+                  </button>
+                }
+              }
+            </div>
+
+            <div class="dropdown-footer">
+              <a
+                routerLink="/notificaciones"
+                class="dropdown-link"
+                (click)="cerrarPanelNotificaciones()"
+              >
+                <span>Ver historial completo</span>
+                <span class="material-symbols-outlined">arrow_forward</span>
+              </a>
+            </div>
+          </div>
+        }
+      </div>
+    }
   </div>
 </header>
