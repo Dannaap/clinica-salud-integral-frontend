@@ -125,8 +125,25 @@
             <input type="checkbox" formControlName="recordarme" />
             <span>Recordarme</span>
           </label>
-          <button type="button" class="form-link" (click)="olvidePassword()">¿Olvidaste tu contraseña?</button>
+          <button
+            type="button"
+            class="form-link"
+            [attr.aria-expanded]="avisoRecuperacion()"
+            (click)="olvidePassword()"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
         </div>
+
+        @if (avisoRecuperacion()) {
+          <div class="form-alert-info" role="status">
+            <lucide-icon [img]="iconAlertCircle"></lucide-icon>
+            <span>
+              Para restablecer tu contraseña, comunícate con administración o escribe a
+              <a href="mailto:soporte@saludintegral.pe">soporte&#64;saludintegral.pe</a>.
+            </span>
+          </div>
+        }
 
         @if (errorMensaje()) {
           <div class="form-alert-error">

@@ -183,18 +183,14 @@
             <div class="quick-icon"><span class="material-symbols-outlined">stethoscope</span></div>
             <span class="quick-label">Iniciar consulta</span>
           </a>
-          <button class="quick-btn" type="button" (click)="mostrarProximamente('Buscar paciente en expediente')">
+          <a class="quick-btn" [routerLink]="['/atenciones']" [queryParams]="{ enfocarBusqueda: 'true' }">
             <div class="quick-icon"><span class="material-symbols-outlined">person_search</span></div>
             <span class="quick-label">Buscar paciente</span>
-          </button>
-          <button class="quick-btn" type="button" (click)="mostrarProximamente('Ver historial clínico')">
+          </a>
+          <a class="quick-btn" routerLink="/atenciones">
             <div class="quick-icon"><span class="material-symbols-outlined">history_edu</span></div>
             <span class="quick-label">Ver historial</span>
-          </button>
-          <button class="quick-btn" type="button" (click)="mostrarProximamente('Emitir receta médica')">
-            <div class="quick-icon"><span class="material-symbols-outlined">prescriptions</span></div>
-            <span class="quick-label">Emitir receta</span>
-          </button>
+          </a>
         </div>
       </div>
 
@@ -231,7 +227,7 @@
         <span class="material-symbols-outlined text-primary">history</span>
         <h2 class="card-title">Mis pacientes recientes</h2>
       </div>
-      <a class="link-primary" routerLink="/citas">
+      <a class="link-primary" routerLink="/atenciones">
         <span>Ver todos</span>
         <span class="material-symbols-outlined">arrow_forward</span>
       </a>
@@ -244,7 +240,12 @@
         <div class="recent-avatar">{{ p.iniciales }}</div>
         <h3 class="recent-name">{{ p.nombre }}</h3>
         <span class="recent-last">Última atención: {{ p.ultima }}</span>
-        <button class="btn-doctor" type="button" (click)="mostrarProximamente('Historia clínica de ' + p.nombre)">Ver historia</button>
+        <a
+          class="btn-doctor"
+          [routerLink]="['/atenciones']"
+          [queryParams]="{ pacienteId: p.pacienteId }">
+          Ver historia
+        </a>
       </div>
     </div>
   </section>

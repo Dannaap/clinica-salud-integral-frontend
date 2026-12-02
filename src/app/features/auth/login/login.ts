@@ -51,6 +51,7 @@ export class Login {
   cargando = signal(false);
   errorMensaje = signal<string | null>(null);
   mostrarPassword = signal(false);
+  avisoRecuperacion = signal(false);
 
   formLogin: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -71,7 +72,7 @@ export class Login {
   }
 
   olvidePassword(): void {
-    alert('La recuperación de contraseña estará disponible en un próximo sprint.');
+    this.avisoRecuperacion.update((v) => !v);
   }
 
   onSubmit(): void {

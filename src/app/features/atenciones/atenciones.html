@@ -1,50 +1,435 @@
-<section class="page-title-row">
-  <div class="title-info">
-    <h1 class="page-main-heading">Atenciones médicas</h1>
-    <p class="page-sub-heading">
-      Historial de consultas registradas en el sistema.
-    </p>
-  </div>
-</section>
+<div class="atenciones-page">
+  <!-- Breadcrumbs -->
+  <nav class="breadcrumbs" aria-label="Migas de pan">
+    <a routerLink="/dashboard" class="breadcrumb-link">Inicio</a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">Atenciones</span>
+  </nav>
 
-<section class="table-container">
-  <div class="table-header">
-    <h2 class="table-title">Últimas atenciones</h2>
-  </div>
+  <!-- Encabezado -->
+  <section class="page-title-row">
+    <div class="title-info">
+      <h1 class="page-main-heading">Atenciones e historial clínico</h1>
+      <p class="page-sub-heading">
+        @if (usuario()?.esMedico) {
+          Historial de consultas atendidas por <span class="highlight">{{ usuario()?.nombreCompleto }}</span> y emisión de recetas digitales.
+        } @else {
+          Historial completo de consultas médicas registradas y recetas emitidas en la clínica.
+        }
+      </p>
+    </div>
 
-  <div class="table-responsive">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Paciente</th>
-          <th>Médico</th>
-          <th>Fecha</th>
-          <th>Diagnóstico</th>
-          <th>Estado</th>
-          <th class="text-right">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let a of atenciones">
-          <td>{{ a.paciente }}</td>
-          <td>{{ a.medico }}</td>
-          <td>{{ a.fecha }}</td>
-          <td>{{ a.diagnostico }}</td>
-          <td>
-            <span
-              class="badge"
-              [class.badge-confirmada]="a.estado === 'Registrada'"
-              [class.badge-pendiente]="a.estado === 'En revisión'">
-              {{ a.estado }}
-            </span>
-          </td>
-          <td class="text-right">
-            <button class="btn-icon" title="Ver detalle" type="button">
-              <span class="material-symbols-outlined">visibility</span>
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="cargarAtenciones(true)"
+      [disabled]="cargando()"
+    >
+      @if (cargando()) {
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Actualizando...</span>
+      } @else {
+        <lucide-icon [img]="iconRefresh"></lucide-icon>
+        <span>Actualizar</span>
+      }
+    </button>
+  </section>
+
+  <!-- Tarjetas KPI -->
+  <section class="kpi-grid" aria-label="Resumen de atenciones">
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">ATENCIONES REGISTRADAS</span>
+        <span class="kpi-value text-primary">{{ stats().total }}</span>
+        <span class="kpi-sub">Consultas encontradas</span>
+      </div>
+      <div class="kpi-icon bg-primary-soft">
+        <lucide-icon [img]="iconStethoscope"></lucide-icon>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">PACIENTES ATENDIDOS</span>
+        <span class="kpi-value text-success">{{ stats().pacientesUnicos }}</span>
+        <span class="kpi-sub">Historias clínicas únicas</span>
+      </div>
+      <div class="kpi-icon bg-success-soft">
+        <lucide-icon [img]="iconUsers"></lucide-icon>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-info">
+        <span class="kpi-label">ÚLTIMA ATENCIÓN</span>
+        <span class="kpi-value kpi-value-sm">{{ stats().ultima }}</span>
+        <span class="kpi-sub">Registro más reciente</span>
+      </div>
+      <div class="kpi-icon bg-info-soft">
+        <lucide-icon [img]="iconClock"></lucide-icon>
+      </div>
+    </div>
+  </section>
+
+  <!-- Barra de búsqueda -->
+  <section class="filters-card" aria-label="Búsqueda en historial clínico">
+    <div class="search-box">
+      <lucide-icon [img]="iconSearch" class="search-icon"></lucide-icon>
+      <input
+        #inputBusqueda
+        type="search"
+        class="filter-input"
+        placeholder="Buscar paciente por DNI o nombre, médico, diagnóstico o CIE-10..."
+        [value]="busqueda()"
+        (input)="onBusquedaInput($event)"
+        aria-label="Buscar paciente o atención"
+      />
+    </div>
+
+    @if (pacienteFiltradoId() !== null) {
+      <span class="filter-chip">
+        <span>Historial filtrado por paciente</span>
+      </span>
+    }
+
+    @if (busqueda() || pacienteFiltradoId() !== null) {
+      <button type="button" class="btn btn-outline btn-sm" (click)="limpiarFiltros()">
+        <lucide-icon [img]="iconX"></lucide-icon>
+        <span>Ver todas</span>
+      </button>
+    }
+  </section>
+
+  <!-- Banner de error -->
+  @if (errorCarga()) {
+    <section class="alert-banner" role="alert">
+      <div class="alert-content">
+        <lucide-icon [img]="iconAlert" class="alert-icon"></lucide-icon>
+        <div>
+          <strong>No se pudo cargar el historial de atenciones</strong>
+          <p>{{ errorCarga() }}</p>
+        </div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" (click)="cargarAtenciones()">
+        <lucide-icon [img]="iconRefresh"></lucide-icon>
+        <span>Reintentar</span>
+      </button>
+    </section>
+  }
+
+  <!-- Tabla de atenciones -->
+  <section class="table-container" aria-label="Listado de atenciones médicas">
+    <div class="table-header">
+      <h2 class="table-title">Consultas registradas</h2>
+      <span class="table-count">{{ atencionesFiltradas().length }} registros</span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Fecha y hora</th>
+            <th scope="col">Paciente</th>
+            <th scope="col">Médico</th>
+            <th scope="col">Diagnóstico</th>
+            <th scope="col">CIE-10</th>
+            <th scope="col" class="text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (cargando()) {
+            <tr>
+              <td colspan="6">
+                <div class="estado-vacio">
+                  <span class="spinner spinner-lg" aria-hidden="true"></span>
+                  <span>Cargando atenciones médicas...</span>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (a of atencionesFiltradas(); track a.id) {
+              <tr>
+                <td class="cell-nowrap cell-mono">{{ formatearFechaHora(a.creadaEn) }}</td>
+                <td>
+                  <div class="patient-cell">
+                    <span class="cell-strong">{{ a.paciente }}</span>
+                    <span class="cell-sub">DNI: {{ a.dniPaciente }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="patient-cell">
+                    <span>{{ a.medico }}</span>
+                    <span class="cell-sub">{{ a.especialidad }}</span>
+                  </div>
+                </td>
+                <td class="cell-diagnostico">{{ a.diagnostico }}</td>
+                <td class="cell-nowrap">
+                  <span class="cie-badge">{{ a.codigoCie10 }}</span>
+                </td>
+                <td class="text-right cell-nowrap">
+                  <button
+                    class="btn-icon"
+                    title="Ver detalle y recetas"
+                    aria-label="Ver detalle y recetas"
+                    type="button"
+                    (click)="abrirDetalle(a)"
+                  >
+                    <lucide-icon [img]="iconEye"></lucide-icon>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  <div class="estado-vacio">
+                    @if (busqueda() || pacienteFiltradoId() !== null) {
+                      <span>No se encontraron atenciones que coincidan con la búsqueda.</span>
+                      <button type="button" class="btn btn-outline btn-sm" (click)="limpiarFiltros()">
+                        Ver todas las atenciones
+                      </button>
+                    } @else {
+                      <span>Aún no hay atenciones médicas registradas.</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Modal: Detalle de Atención y Recetas Digitales -->
+@if (atencionSeleccionada(); as atencion) {
+  <div class="modal-backdrop" (click)="cerrarDetalle()">
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-modal-atencion"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="titulo-modal-atencion">Detalle de Atención Médica</h2>
+          <p class="modal-subtitle">
+            Cita #{{ atencion.citaId }} • {{ formatearFechaHora(atencion.creadaEn) }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="cerrarDetalle()"
+          [disabled]="guardandoReceta()"
+          aria-label="Cerrar"
+        >
+          <lucide-icon [img]="iconX"></lucide-icon>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="detail-label">Paciente</span>
+            <span class="detail-value">{{ atencion.paciente }}</span>
+            <span class="detail-sub">DNI: {{ atencion.dniPaciente }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Médico responsable</span>
+            <span class="detail-value">{{ atencion.medico }}</span>
+            <span class="detail-sub">{{ atencion.especialidad }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Código CIE-10</span>
+            <span class="cie-badge">{{ atencion.codigoCie10 }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Fecha de registro</span>
+            <span class="detail-value">{{ formatearFechaHora(atencion.creadaEn) }}</span>
+          </div>
+          <div class="detail-item full-width">
+            <span class="detail-label">Motivo de consulta</span>
+            <p class="detail-text">{{ atencion.motivoConsulta }}</p>
+          </div>
+          <div class="detail-item full-width">
+            <span class="detail-label">Diagnóstico</span>
+            <p class="detail-text">{{ atencion.diagnostico }}</p>
+          </div>
+          <div class="detail-item full-width">
+            <span class="detail-label">Notas e indicaciones</span>
+            <p class="detail-text">{{ atencion.notas || 'Sin notas adicionales.' }}</p>
+          </div>
+        </div>
+
+        <!-- Sección de Recetas -->
+        <div class="recetas-section">
+          <div class="recetas-header">
+            <div class="recetas-title-group">
+              <lucide-icon [img]="iconPill" class="pill-icon"></lucide-icon>
+              <h3>Recetas digitales ({{ recetas().length }})</h3>
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              (click)="toggleFormReceta()"
+              [disabled]="guardandoReceta()"
+            >
+              <lucide-icon [img]="mostrarFormReceta() ? iconX : iconPlus"></lucide-icon>
+              <span>{{ mostrarFormReceta() ? 'Cancelar' : 'Agregar receta' }}</span>
             </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+          </div>
+
+          @if (mostrarFormReceta()) {
+            <form
+              class="receta-form"
+              [formGroup]="formReceta"
+              (ngSubmit)="guardarReceta()"
+              novalidate
+            >
+              @if (errorGuardarReceta()) {
+                <div class="inline-alert" role="alert">
+                  <lucide-icon [img]="iconAlert"></lucide-icon>
+                  <span>{{ errorGuardarReceta() }}</span>
+                </div>
+              }
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="receta-medicamento">Medicamento *</label>
+                  <input
+                    id="receta-medicamento"
+                    type="text"
+                    class="form-input"
+                    formControlName="medicamento"
+                    placeholder="Ej. Paracetamol"
+                    [class.is-invalid]="tieneErrorReceta('medicamento')"
+                  />
+                  @if (tieneErrorReceta('medicamento')) {
+                    <span class="form-error">Ingresa el medicamento (máx. 200 caracteres).</span>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="receta-dosis">Dosis *</label>
+                  <input
+                    id="receta-dosis"
+                    type="text"
+                    class="form-input"
+                    formControlName="dosis"
+                    placeholder="Ej. 500 mg"
+                    [class.is-invalid]="tieneErrorReceta('dosis')"
+                  />
+                  @if (tieneErrorReceta('dosis')) {
+                    <span class="form-error">Ingresa la dosis (máx. 200 caracteres).</span>
+                  }
+                </div>
+
+                <div class="form-group full-width">
+                  <label class="form-label" for="receta-indicaciones">Indicaciones *</label>
+                  <textarea
+                    id="receta-indicaciones"
+                    rows="2"
+                    class="form-input form-textarea"
+                    formControlName="indicaciones"
+                    placeholder="Ej. Tomar 1 tableta cada 8 horas después de las comidas"
+                    [class.is-invalid]="tieneErrorReceta('indicaciones')"
+                  ></textarea>
+                  @if (tieneErrorReceta('indicaciones')) {
+                    <span class="form-error">Ingresa las indicaciones (máx. 500 caracteres).</span>
+                  }
+                </div>
+
+                <div class="form-group full-width">
+                  <label class="form-label" for="receta-duracion">Duración (opcional)</label>
+                  <input
+                    id="receta-duracion"
+                    type="text"
+                    class="form-input"
+                    formControlName="duracion"
+                    placeholder="Ej. 5 días"
+                    [class.is-invalid]="tieneErrorReceta('duracion')"
+                  />
+                  @if (tieneErrorReceta('duracion')) {
+                    <span class="form-error">Máximo 100 caracteres.</span>
+                  }
+                </div>
+              </div>
+
+              <div class="receta-form-actions">
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  (click)="toggleFormReceta()"
+                  [disabled]="guardandoReceta()"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-primary btn-sm"
+                  [disabled]="guardandoReceta()"
+                >
+                  @if (guardandoReceta()) {
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span>Emitiendo...</span>
+                  } @else {
+                    <span>Emitir receta</span>
+                  }
+                </button>
+              </div>
+            </form>
+          }
+
+          @if (cargandoRecetas()) {
+            <div class="recetas-loading">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Cargando recetas asociadas...</span>
+            </div>
+          } @else if (errorRecetas()) {
+            <div class="inline-alert" role="alert">
+              <lucide-icon [img]="iconAlert"></lucide-icon>
+              <span>{{ errorRecetas() }}</span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="cargarRecetas(atencion.id)"
+              >
+                Reintentar
+              </button>
+            </div>
+          } @else if (recetas().length === 0) {
+            <p class="recetas-empty">No se han emitido recetas para esta atención.</p>
+          } @else {
+            <div class="recetas-list">
+              @for (r of recetas(); track r.id) {
+                <div class="receta-card">
+                  <div class="receta-card-top">
+                    <span class="receta-med">{{ r.medicamento }}</span>
+                    <span class="receta-dosis">{{ r.dosis }}</span>
+                  </div>
+                  <p class="receta-ind">{{ r.indicaciones }}</p>
+                  @if (r.duracion) {
+                    <span class="receta-duracion">Duración: {{ r.duracion }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="cerrarDetalle()"
+          [disabled]="guardandoReceta()"
+        >
+          Cerrar
+        </button>
+      </div>
+    </div>
   </div>
-</section>
+}
